@@ -1,0 +1,140 @@
+import Foundation
+import Testing
+@testable import TrainerCore
+
+struct SaveParserTests {
+    private func liveSaveURL() throws -> URL {
+        try SaveService().findSaveURL()
+    }
+
+    @Test func parsesCurrentSaveAndValidatesCRC() throws {
+        let snapshot = try SaveService().loadSnapshot(from: liveSaveURL())
+        #expect(snapshot.isCRCValid)
+        #expect(snapshot.inventory.count > 80)
+        #expect(snapshot.inventory["BodyCore"] != nil)
+        #expect(snapshot.inventory["ETC_Item_VendingMachineCoin"] != nil)
+        #expect(snapshot.inventory["Money_Nier"] != nil)
+        #expect(snapshot.inventory["Money_Nikke"] != nil)
+        #expect(snapshot.intProperties["SPLevel"] != nil)
+    }
+
+    @Test func editsTemporaryCopyAndCreatesBackup() throws {
+        let source = try liveSaveURL()
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let copy = directory.appendingPathComponent("StellarBladeSave00.sav")
+        try FileManager.default.copyItem(at: source, to: copy)
+
+        let service = SaveService(gameRunningCheck: { false })
+        let before = try service.loadSnapshot(from: copy)
+        let oldValue = try #require(before.inventory["ETC_Item_VendingMachineCoin"]?.count)
+        let target = oldValue == UInt32.max ? oldValue - 1 : oldValue + 1
+        let backup = try service.apply(
+            [.inventory(alias: "ETC_Item_VendingMachineCoin", value: target)],
+            to: copy
+        )
+        let after = try service.loadSnapshot(from: copy)
+        #expect(after.inventory["ETC_Item_VendingMachineCoin"]?.count == target)
+        #expect(after.inventory["ETC_Item_VendingMachineCoin"]?.chargeCount == target)
+        #expect(FileManager.default.fileExists(atPath: backup.path))
+    }
+
+    @Test func incrementsSkillPointAccumulatorOnTemporaryCopy() throws {
+        let source = try liveSaveURL()
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let copy = directory.appendingPathComponent("StellarBladeSave00.sav")
+        try FileManager.default.copyItem(at: source, to: copy)
+
+        let service = SaveService(gameRunningCheck: { false })
+        let before = try service.loadSnapshot(from: copy)
+        let current = try #require(before.intProperties["SPLevel"]?.value)
+        let target = current + 99
+        _ = try service.apply([.intProperty(name: "SPLevel", value: target)], to: copy)
+        let after = try service.loadSnapshot(from: copy)
+        #expect(after.intProperties["SPLevel"]?.value == target)
+    }
+
+    @Test func insertsMissingCosmeticRecordOnTemporaryCopy() throws {
+        let source = try liveSaveURL()
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let copy = directory.appendingPathComponent("StellarBladeSave00.sav")
+        try FileManager.default.copyItem(at: source, to: copy)
+
+        let service = SaveService(gameRunningCheck: { false })
+        let before = try service.loadSnapshot(from: copy)
+        let alias = "BS_CodexParserTest"
+        #expect(before.inventory[alias] == nil)
+        _ = try service.unlockOutfits([alias], to: copy)
+        let after = try service.loadSnapshot(from: copy)
+        #expect(after.inventory.count == before.inventory.count + 1)
+        #expect(after.inventory[alias]?.count == 1)
+        #expect(after.isCRCValid)
+    }
+
+    @Test func outfitCatalogMatchesCurrentItemTableSizeAndUnlocksSeveralRecords() throws {
+        #expect(OutfitCatalog.all.count == 117)
+        #expect(Set(OutfitCatalog.all.map(\.alias)).count == OutfitCatalog.all.count)
+
+        let source = try liveSaveURL()
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let copy = directory.appendingPathComponent("StellarBladeSave00.sav")
+        try FileManager.default.copyItem(at: source, to: copy)
+
+        let service = SaveService(gameRunningCheck: { false })
+        let before = try service.loadSnapshot(from: copy)
+        let additions = ["BS_CodexTest_A", "BS_CodexTest_B", "BS_CodexTest_C"]
+        #expect(additions.allSatisfy { before.inventory[$0] == nil })
+        _ = try service.unlockOutfits(additions, to: copy)
+        let after = try service.loadSnapshot(from: copy)
+        #expect(after.inventory.count == before.inventory.count + additions.count)
+        for alias in additions {
+            #expect(after.inventory[alias]?.count == 1)
+        }
+        #expect(after.isCRCValid)
+    }
+
+    @Test func appearanceCatalogAndFourCategoryInsertionAreValid() throws {
+        #expect(AppearanceCatalog.all.count == 47)
+        #expect(Set(AppearanceCatalog.all.map(\.alias)).count == AppearanceCatalog.all.count)
+        #expect(AppearanceCatalog.all.count { $0.category == .hair } == 23)
+        #expect(AppearanceCatalog.all.count { $0.category == .adam } == 8)
+        #expect(AppearanceCatalog.all.count { $0.category == .lily } == 7)
+        #expect(AppearanceCatalog.all.count { $0.category == .drone } == 9)
+
+        let source = try liveSaveURL()
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let copy = directory.appendingPathComponent("StellarBladeSave00.sav")
+        try FileManager.default.copyItem(at: source, to: copy)
+
+        let service = SaveService(gameRunningCheck: { false })
+        let additions = [
+            "Hair_CodexTest",
+            "AdamCostume_CodexTest",
+            "LilyCostume_CodexTest",
+            "DroneSeal_CodexTest",
+        ]
+        let before = try service.loadSnapshot(from: copy)
+        #expect(additions.allSatisfy { before.inventory[$0] == nil })
+        _ = try service.unlockAppearances(additions, to: copy)
+        let after = try service.loadSnapshot(from: copy)
+        #expect(after.inventory.count == before.inventory.count + additions.count)
+        for alias in additions {
+            #expect(after.inventory[alias]?.count == 1)
+        }
+        #expect(after.isCRCValid)
+    }
+}
