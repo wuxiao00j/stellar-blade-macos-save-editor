@@ -7,8 +7,6 @@ public struct OutfitDefinition: Identifiable, Hashable, Sendable {
     public var id: String { alias }
 
     public var collection: String {
-        if alias.hasPrefix("BS_Nier_") { return "NieR:Automata" }
-        if alias.hasPrefix("BS_Nikke_") { return "NIKKE" }
         if alias.contains("Christmas") { return "节日服饰" }
         return "伊芙服饰"
     }
@@ -120,16 +118,6 @@ public enum OutfitCatalog {
         .init(alias: "BS_Green_Suit", name: "星球空降服（第7小队）"),
         .init(alias: "BS_Leather_Jean", name: "休闲车手服"),
         .init(alias: "BS_Leather_Jean_Var2", name: "“四秒钟”车手服"),
-        .init(alias: "BS_Nier_01", name: "寄叶二号B型制服"),
-        .init(alias: "BS_Nier_02", name: "寄叶制服1"),
-        .init(alias: "BS_Nier_03", name: "寄叶非正式礼仪着装"),
-        .init(alias: "BS_Nier_04", name: "寄叶A型二号制服"),
-        .init(alias: "BS_Nikke_01", name: "浪游剑客服"),
-        .init(alias: "BS_Nikke_02", name: "优雅裙装"),
-        .init(alias: "BS_Nikke_03", name: "极乐净土战斗服"),
-        .init(alias: "BS_Nikke_04", name: "永不回头"),
-        .init(alias: "BS_Nikke_05", name: "遗失之链"),
-        .init(alias: "BS_Nikke_06", name: "冷却服"),
         .init(alias: "BS_OneMillion_01", name: "绯红之翼"),
         .init(alias: "BS_Raven", name: "渡鸦装"),
         .init(alias: "BS_RoyalGuard_01", name: "神圣护卫套装"),
