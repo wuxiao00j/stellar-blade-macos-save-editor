@@ -80,7 +80,7 @@ struct SaveParserTests {
     }
 
     @Test func outfitCatalogMatchesCurrentItemTableSizeAndUnlocksSeveralRecords() throws {
-        #expect(OutfitCatalog.all.count == 117)
+        #expect(OutfitCatalog.all.count == 126)
         #expect(Set(OutfitCatalog.all.map(\.alias)).count == OutfitCatalog.all.count)
 
         let source = try liveSaveURL()
