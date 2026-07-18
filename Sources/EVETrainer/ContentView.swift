@@ -228,6 +228,8 @@ struct CategoryEditorView: View {
 
 struct BackupView: View {
     let model: TrainerModel
+    @State private var backupToDelete: URL?
+    @State private var isConfirmingDeleteAll = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -237,6 +239,18 @@ struct BackupView: View {
                 subtitle: "每次写入前都会保存一份原始存档。恢复前也会再次备份当前文件。"
             )
             if let error = model.errorMessage { ErrorBanner(message: error) }
+            if !model.backups.isEmpty {
+                HStack {
+                    Text("共 \(model.backups.count) 份备份")
+                        .font(.callout.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("清空全部备份", role: .destructive) {
+                        isConfirmingDeleteAll = true
+                    }
+                    .disabled(model.isBusy)
+                }
+            }
             if model.backups.isEmpty {
                 ContentUnavailableView("暂无备份", systemImage: "clock.arrow.circlepath", description: Text("第一次应用修改后会自动出现。"))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -258,6 +272,10 @@ struct BackupView: View {
                             Task { await model.restore(backup) }
                         }
                         .disabled(model.isBusy || model.isGameRunning)
+                        Button("删除", role: .destructive) {
+                            backupToDelete = backup
+                        }
+                        .disabled(model.isBusy)
                     }
                     .padding(.vertical, 6)
                 }
@@ -266,6 +284,37 @@ struct BackupView: View {
         }
         .padding(24)
         .overlay { if model.isBusy { BusyOverlay() } }
+        .confirmationDialog(
+            "删除这份备份？",
+            isPresented: Binding(
+                get: { backupToDelete != nil },
+                set: { if !$0 { backupToDelete = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            if let backupToDelete {
+                Button("删除 \(backupToDelete.lastPathComponent)", role: .destructive) {
+                    let selected = backupToDelete
+                    self.backupToDelete = nil
+                    Task { await model.deleteBackup(selected) }
+                }
+            }
+            Button("取消", role: .cancel) { backupToDelete = nil }
+        } message: {
+            Text("删除后不能从修改器恢复，但不会影响当前游戏存档。")
+        }
+        .confirmationDialog(
+            "清空全部备份？",
+            isPresented: $isConfirmingDeleteAll,
+            titleVisibility: .visible
+        ) {
+            Button("删除全部 \(model.backups.count) 份备份", role: .destructive) {
+                Task { await model.deleteAllBackups() }
+            }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("全部备份将永久删除，当前游戏存档不会被删除。")
+        }
     }
 }
 
