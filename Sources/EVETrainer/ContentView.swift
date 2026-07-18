@@ -175,7 +175,7 @@ struct CategoryEditorView: View {
                     eyebrow: "SAVE PARAMETERS",
                     title: category.rawValue,
                     subtitle: category == .skill
-                        ? "技能点按追加量写入；例如输入 99，会在现有可用点数基础上增加 99。"
+                        ? "修改 SPExp 技能经验；进入游戏后获取一次技能经验，让游戏按自身规则结算技能点。"
                         : "勾选要修改的项目，输入目标数值后统一应用。"
                 )
                 if model.isGameRunning {
