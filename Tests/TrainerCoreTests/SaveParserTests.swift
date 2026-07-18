@@ -90,6 +90,42 @@ struct SaveParserTests {
         #expect(FileManager.default.fileExists(atPath: saveURL.path))
     }
 
+    @Test func editsMicroMaterialsAndDamagedWeaponCoreOnTemporaryCopy() throws {
+        let definitions = Dictionary(uniqueKeysWithValues: TrainerDefinition.builtIn.map { ($0.id, $0) })
+        #expect(definitions["micro-drive"]?.field == .inventory(alias: "Money_JunkIron_A"))
+        #expect(definitions["micro-motor"]?.field == .inventory(alias: "Money_JunkIron_B"))
+        #expect(definitions["micro-coil"]?.field == .inventory(alias: "Money_JunkIron_C"))
+        #expect(definitions["damaged-weapon-core"]?.field == .inventory(alias: "WeaponCore_Damaged"))
+
+        let source = try liveSaveURL()
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let copy = directory.appendingPathComponent("StellarBladeSave00.sav")
+        try FileManager.default.copyItem(at: source, to: copy)
+
+        let service = SaveService(gameRunningCheck: { false })
+        let before = try service.loadSnapshot(from: copy)
+        let aliases = ["Money_JunkIron_A", "Money_JunkIron_B", "Money_JunkIron_C", "WeaponCore_Damaged"]
+        var changes: [SaveChange] = []
+        var targets: [String: UInt32] = [:]
+        for alias in aliases {
+            let current = try #require(before.inventory[alias]?.count)
+            let target = current == UInt32.max ? current - 1 : current + 1
+            targets[alias] = target
+            changes.append(.inventory(alias: alias, value: target))
+        }
+
+        _ = try service.apply(changes, to: copy)
+        let after = try service.loadSnapshot(from: copy)
+        for alias in aliases {
+            #expect(after.inventory[alias]?.count == targets[alias])
+            #expect(after.inventory[alias]?.chargeCount == targets[alias])
+        }
+        #expect(after.isCRCValid)
+    }
+
     @Test func insertsMissingCosmeticRecordOnTemporaryCopy() throws {
         let source = try liveSaveURL()
         let directory = FileManager.default.temporaryDirectory

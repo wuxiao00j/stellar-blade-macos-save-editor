@@ -62,7 +62,6 @@ public extension TrainerDefinition {
     static let builtIn: [TrainerDefinition] = [
         .init(id: "vitcoin", title: "维特币", subtitle: "ETC_Item_VendingMachineCoin", category: .currency, field: .inventory(alias: "ETC_Item_VendingMachineCoin"), suggestedValue: 9_999),
         .init(id: "gold", title: "金币", subtitle: "BetaCrystal", category: .currency, field: .inventory(alias: "BetaCrystal"), suggestedValue: 99_999),
-        .init(id: "junk-money", title: "特殊货币", subtitle: "Money_JunkIron_A", category: .currency, field: .inventory(alias: "Money_JunkIron_A"), suggestedValue: 99_999),
         .init(id: "stellar-tear", title: "星之泪", subtitle: "Money_Nier", category: .currency, field: .inventory(alias: "Money_Nier"), suggestedValue: 9_999),
         .init(id: "bone-wrench", title: "骨头扳手", subtitle: "Money_Nikke", category: .currency, field: .inventory(alias: "Money_Nikke"), suggestedValue: 9_999),
 
@@ -72,10 +71,14 @@ public extension TrainerDefinition {
         .init(id: "elastomer", title: "聚合材料（弹性纤维）", subtitle: "ElastomerFiber", category: .material, field: .inventory(alias: "ElastomerFiber"), suggestedValue: 99_999),
         .init(id: "film", title: "聚合材料（有机薄膜）", subtitle: "PolymerOrganicFilm", category: .material, field: .inventory(alias: "PolymerOrganicFilm"), suggestedValue: 99_999),
         .init(id: "rayon", title: "聚合材料（纤维素）", subtitle: "ECelluloseRayon", category: .material, field: .inventory(alias: "ECelluloseRayon"), suggestedValue: 99_999),
+        .init(id: "micro-drive", title: "微型驱动装置", subtitle: "Money_JunkIron_A", category: .material, field: .inventory(alias: "Money_JunkIron_A"), suggestedValue: 99_999),
+        .init(id: "micro-motor", title: "微型马达", subtitle: "Money_JunkIron_B", category: .material, field: .inventory(alias: "Money_JunkIron_B"), suggestedValue: 99_999),
+        .init(id: "micro-coil", title: "微型线圈", subtitle: "Money_JunkIron_C", category: .material, field: .inventory(alias: "Money_JunkIron_C"), suggestedValue: 99_999),
 
         .init(id: "body-core", title: "机体核心", subtitle: "BodyCore", category: .core, field: .inventory(alias: "BodyCore"), suggestedValue: 99),
         .init(id: "beta-core", title: "贝塔核心", subtitle: "betacore", category: .core, field: .inventory(alias: "betacore"), suggestedValue: 99),
         .init(id: "weapon-core", title: "武器核心", subtitle: "WeaponCore", category: .core, field: .inventory(alias: "WeaponCore"), suggestedValue: 10),
+        .init(id: "damaged-weapon-core", title: "受损的武器核心", subtitle: "WeaponCore_Damaged", category: .core, field: .inventory(alias: "WeaponCore_Damaged"), suggestedValue: 99),
         .init(id: "drone-core", title: "无人机升级模块", subtitle: "DroneCore", category: .core, field: .inventory(alias: "DroneCore"), suggestedValue: 99),
         .init(id: "gear-core", title: "万用螺栓", subtitle: "GearCore", category: .core, field: .inventory(alias: "GearCore"), suggestedValue: 99),
         .init(id: "tumbler-core", title: "维生包扩展模块", subtitle: "TumblerCore", category: .core, field: .inventory(alias: "TumblerCore"), suggestedValue: 99),
