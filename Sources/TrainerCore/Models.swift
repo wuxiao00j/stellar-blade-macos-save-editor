@@ -80,7 +80,7 @@ public extension TrainerDefinition {
         .init(id: "gear-core", title: "万用螺栓", subtitle: "GearCore", category: .core, field: .inventory(alias: "GearCore"), suggestedValue: 99),
         .init(id: "tumbler-core", title: "维生包扩展模块", subtitle: "TumblerCore", category: .core, field: .inventory(alias: "TumblerCore"), suggestedValue: 99),
 
-        .init(id: "skill-points", title: "追加技能点", subtitle: "累计值 SPLevel · 输入本次追加量", category: .skill, field: .incrementingIntProperty(name: "SPLevel"), suggestedValue: 99),
+        .init(id: "skill-experience", title: "技能经验值", subtitle: "SPExp · 推荐 99000，进游戏后获取一次经验触发结算", category: .skill, field: .intProperty(name: "SPExp"), suggestedValue: 99_000),
 
         .init(id: "bullet-normal", title: "普通弹药", subtitle: "Bullet_Normal", category: .ammunition, field: .inventory(alias: "Bullet_Normal"), suggestedValue: 999),
         .init(id: "bullet-scatter", title: "散弹", subtitle: "Bullet_Scatter", category: .ammunition, field: .inventory(alias: "Bullet_Scatter"), suggestedValue: 999),

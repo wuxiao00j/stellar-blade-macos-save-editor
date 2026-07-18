@@ -175,6 +175,28 @@ public struct SaveService: Sendable {
         }
     }
 
+    public func deleteBackup(_ backupURL: URL, for saveURL: URL) throws {
+        let directory = saveURL.deletingLastPathComponent()
+            .appendingPathComponent("CodexBackups", isDirectory: true)
+            .standardizedFileURL
+            .resolvingSymlinksInPath()
+        let candidate = backupURL.standardizedFileURL.resolvingSymlinksInPath()
+        guard candidate.deletingLastPathComponent().path == directory.path,
+              candidate.pathExtension == "bak" else {
+            throw TrainerError.verificationFailed("只能删除当前存档的 CodexBackups 备份")
+        }
+        try FileManager.default.removeItem(at: candidate)
+    }
+
+    @discardableResult
+    public func deleteAllBackups(for saveURL: URL) throws -> Int {
+        let backups = try listBackups(for: saveURL)
+        for backup in backups {
+            try deleteBackup(backup, for: saveURL)
+        }
+        return backups.count
+    }
+
     @discardableResult
     public func restore(_ backupURL: URL, to saveURL: URL) throws -> URL {
         guard !isGameRunning() else { throw TrainerError.gameIsRunning }

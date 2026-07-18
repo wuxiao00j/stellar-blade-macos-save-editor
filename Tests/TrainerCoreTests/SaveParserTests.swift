@@ -41,7 +41,7 @@ struct SaveParserTests {
         #expect(FileManager.default.fileExists(atPath: backup.path))
     }
 
-    @Test func incrementsSkillPointAccumulatorOnTemporaryCopy() throws {
+    @Test func editsSkillExperienceOnTemporaryCopy() throws {
         let source = try liveSaveURL()
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
@@ -52,11 +52,42 @@ struct SaveParserTests {
 
         let service = SaveService(gameRunningCheck: { false })
         let before = try service.loadSnapshot(from: copy)
-        let current = try #require(before.intProperties["SPLevel"]?.value)
-        let target = current + 99
-        _ = try service.apply([.intProperty(name: "SPLevel", value: target)], to: copy)
+        let originalLevel = try #require(before.intProperties["SPLevel"]?.value)
+        let current = try #require(before.intProperties["SPExp"]?.value)
+        let target: Int32 = current == 99_000 ? 98_999 : 99_000
+        _ = try service.apply([.intProperty(name: "SPExp", value: target)], to: copy)
         let after = try service.loadSnapshot(from: copy)
-        #expect(after.intProperties["SPLevel"]?.value == target)
+        #expect(after.intProperties["SPExp"]?.value == target)
+        #expect(after.intProperties["SPLevel"]?.value == originalLevel)
+        #expect(after.isCRCValid)
+    }
+
+    @Test func deletesIndividualAndAllBackupsWithoutTouchingSave() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let saveURL = directory.appendingPathComponent("StellarBladeSave00.sav")
+        try Data("current save".utf8).write(to: saveURL)
+        let backupDirectory = directory.appendingPathComponent("CodexBackups", isDirectory: true)
+        try FileManager.default.createDirectory(at: backupDirectory, withIntermediateDirectories: true)
+        let first = backupDirectory.appendingPathComponent("StellarBladeSave00.first.sav.bak")
+        let second = backupDirectory.appendingPathComponent("StellarBladeSave00.second.sav.bak")
+        let unrelated = backupDirectory.appendingPathComponent("keep.txt")
+        try Data("first".utf8).write(to: first)
+        try Data("second".utf8).write(to: second)
+        try Data("keep".utf8).write(to: unrelated)
+
+        let service = SaveService(gameRunningCheck: { false })
+        #expect(try service.listBackups(for: saveURL).count == 2)
+        try service.deleteBackup(first, for: saveURL)
+        #expect(!FileManager.default.fileExists(atPath: first.path))
+        #expect(try service.listBackups(for: saveURL).count == 1)
+        #expect(try service.deleteAllBackups(for: saveURL) == 1)
+        #expect(try service.listBackups(for: saveURL).isEmpty)
+        #expect(FileManager.default.fileExists(atPath: unrelated.path))
+        #expect(FileManager.default.fileExists(atPath: saveURL.path))
     }
 
     @Test func insertsMissingCosmeticRecordOnTemporaryCopy() throws {

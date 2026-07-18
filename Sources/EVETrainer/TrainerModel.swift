@@ -332,4 +332,37 @@ final class TrainerModel {
         }
         isBusy = false
     }
+
+    func deleteBackup(_ backupURL: URL) async {
+        guard let saveURL = snapshot?.saveURL else { return }
+        errorMessage = nil
+        isBusy = true
+        do {
+            let updated = try await Task.detached { [service] in
+                try service.deleteBackup(backupURL, for: saveURL)
+                return try service.listBackups(for: saveURL)
+            }.value
+            backups = updated
+            statusMessage = "已删除 1 份备份"
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        isBusy = false
+    }
+
+    func deleteAllBackups() async {
+        guard let saveURL = snapshot?.saveURL else { return }
+        errorMessage = nil
+        isBusy = true
+        do {
+            let deletedCount = try await Task.detached { [service] in
+                try service.deleteAllBackups(for: saveURL)
+            }.value
+            backups = []
+            statusMessage = "已删除 \(deletedCount) 份备份"
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        isBusy = false
+    }
 }
