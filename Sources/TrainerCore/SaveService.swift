@@ -124,6 +124,35 @@ public struct SaveService: Sendable {
         )
     }
 
+    @discardableResult
+    public func removeInventoryItems(_ aliases: [String], from saveURL: URL) throws -> URL {
+        guard !isGameRunning() else { throw TrainerError.gameIsRunning }
+        let original = try Data(contentsOf: saveURL)
+        let values = try saveURL.resourceValues(forKeys: [.contentModificationDateKey])
+        let snapshot = try SaveParser(data: original).parse(
+            saveURL: saveURL,
+            modifiedAt: values.contentModificationDate ?? .distantPast
+        )
+        guard snapshot.isCRCValid else { throw TrainerError.invalidSave("原始 CRC32 校验失败") }
+        let present = Array(Set(aliases)).filter { snapshot.inventory[$0] != nil }.sorted()
+        guard !present.isEmpty else { throw TrainerError.verificationFailed("所选库存条目均不存在") }
+
+        var changed = try SaveParser(data: original).removingInventoryItems(aliases: present)
+        let crc = CRC32.calculate(changed, range: 8..<(changed.count - 4))
+        changed.replaceLittleEndian(crc, at: changed.count - 4)
+        let backupURL = try createBackup(of: saveURL, suffix: "before-inventory-removal")
+        try changed.write(to: saveURL, options: .atomic)
+
+        let verified = try loadSnapshot(from: saveURL)
+        for alias in present where verified.inventory[alias] != nil {
+            throw TrainerError.verificationFailed("未能删除 \(alias)")
+        }
+        guard verified.inventory.count == snapshot.inventory.count - present.count else {
+            throw TrainerError.verificationFailed("删除后的库存条目数量不正确")
+        }
+        return backupURL
+    }
+
     private func unlockInventoryCosmetics(
         _ aliases: [String],
         to saveURL: URL,

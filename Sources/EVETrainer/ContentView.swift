@@ -112,6 +112,7 @@ struct ContentView: View {
 
 struct OverviewView: View {
     let model: TrainerModel
+    @State private var isConfirmingDLCRepair = false
 
     var body: some View {
         ScrollView {
@@ -143,6 +144,31 @@ struct OverviewView: View {
                 } label: {
                     Label("当前存档", systemImage: "externaldrive.fill")
                 }
+                GroupBox {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("用于修复 v0.7 或更早版本直接写入 DLC 外观后，商店显示“已拥有”但外观库没有登记的问题。此操作会保留星之泪和骨头扳手。")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                        HStack {
+                            Text("检测到 \(model.detectedDLCShopCosmeticAliases.count) 个 DLC 外观库存记录")
+                                .font(.callout.monospacedDigit())
+                            Spacer()
+                            Button("修复 DLC 商店", role: .destructive) {
+                                isConfirmingDLCRepair = true
+                            }
+                            .disabled(
+                                model.isBusy
+                                    || model.isGameRunning
+                                    || model.detectedDLCShopCosmeticAliases.isEmpty
+                            )
+                            .accessibilityIdentifier("repairDLCShop")
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(6)
+                } label: {
+                    Label("DLC 商店修复", systemImage: "wrench.and.screwdriver.fill")
+                }
                 HStack(spacing: 12) {
                     Button {
                         Task { await model.reload() }
@@ -159,6 +185,18 @@ struct OverviewView: View {
             .padding(28)
         }
         .overlay { if model.isBusy { BusyOverlay() } }
+        .confirmationDialog(
+            "清除 DLC 商店外观库存记录？",
+            isPresented: $isConfirmingDLCRepair,
+            titleVisibility: .visible
+        ) {
+            Button("清除 \(model.detectedDLCShopCosmeticAliases.count) 个记录", role: .destructive) {
+                Task { await model.repairDLCShop() }
+            }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("仅在使用旧版修改器提前解锁 DLC 外观后使用。若这些外观是你在游戏商店正常购买的，请取消。修改前会自动备份存档。")
+        }
     }
 }
 
@@ -321,7 +359,7 @@ struct BackupView: View {
 struct OutfitEditorView: View {
     let model: TrainerModel
 
-    private let collections = ["伊芙服饰", "节日服饰", "NieR:Automata", "NIKKE"]
+    private let collections = ["伊芙服饰", "节日服饰"]
 
     var body: some View {
         VStack(spacing: 0) {
@@ -453,7 +491,7 @@ struct AppearanceEditorView: View {
                 HeaderView(
                     eyebrow: "APPEARANCE COLLECTION",
                     title: "外观解锁",
-                    subtitle: "解锁伊芙发型、亚当与莉莉服饰、无人机外观。已拥有项目不会被删除或重复写入。"
+                    subtitle: "解锁非 DLC 的伊芙发型、眼镜/面饰、耳饰、亚当与莉莉服饰、无人机外观。NieR/NIKKE 商店外观已排除。"
                 )
                 if model.isGameRunning {
                     WarningBanner(message: "游戏正在运行，请保存并退出游戏后再解锁外观。")

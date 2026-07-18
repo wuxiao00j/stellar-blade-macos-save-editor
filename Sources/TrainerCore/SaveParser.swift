@@ -113,6 +113,43 @@ public struct SaveParser: Sendable {
         return changed
     }
 
+    public func removingInventoryItems(aliases: [String]) throws -> Data {
+        let layout = try inventoryLayout()
+        let ranges = Array(Set(aliases)).compactMap { layout.elementRanges[$0] }
+        guard !ranges.isEmpty else { return data }
+        guard ranges.count <= Int(layout.declaredCount) else {
+            throw TrainerError.invalidSave("删除后的库存条目数量无效")
+        }
+
+        let removedSize = ranges.reduce(0) { $0 + $1.count }
+        guard layout.arrayProperty.size >= removedSize,
+              layout.elementStruct.size >= removedSize,
+              layout.mapProperty.size >= removedSize
+        else { throw TrainerError.invalidSave("删除的库存数据大小无效") }
+
+        var changed = data
+        changed.replaceLittleEndian(
+            layout.declaredCount - UInt32(ranges.count),
+            at: layout.arrayProperty.valueOffset
+        )
+        changed.replaceLittleEndian(
+            UInt64(layout.arrayProperty.size - removedSize),
+            at: layout.arrayProperty.sizeOffset
+        )
+        changed.replaceLittleEndian(
+            UInt64(layout.elementStruct.size - removedSize),
+            at: layout.elementStruct.sizeOffset
+        )
+        changed.replaceLittleEndian(
+            UInt64(layout.mapProperty.size - removedSize),
+            at: layout.mapProperty.sizeOffset
+        )
+        for range in ranges.sorted(by: { $0.lowerBound > $1.lowerBound }) {
+            changed.removeSubrange(range)
+        }
+        return changed
+    }
+
     private func parseInventory() throws -> [ParsedInventoryItem] {
         guard let mapStart = find(fstringPattern("DataMap_SBItem"), backwards: true) else {
             throw TrainerError.invalidSave("找不到 DataMap_SBItem")

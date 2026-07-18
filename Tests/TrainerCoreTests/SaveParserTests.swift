@@ -146,9 +146,58 @@ struct SaveParserTests {
         #expect(after.isCRCValid)
     }
 
+    @Test func removesCompleteInventoryRecordsAndPreservesOtherValues() throws {
+        let source = try liveSaveURL()
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let copy = directory.appendingPathComponent("StellarBladeSave00.sav")
+        try FileManager.default.copyItem(at: source, to: copy)
+
+        let service = SaveService(gameRunningCheck: { false })
+        let aliases = ["BS_CodexRemoval_A", "Hair_CodexRemoval_B", "FaceAccessory_CodexRemoval_C"]
+        _ = try service.unlockOutfits(aliases, to: copy)
+        let before = try service.loadSnapshot(from: copy)
+        let nierCurrency = before.inventory["Money_Nier"]?.count
+        let nikkeCurrency = before.inventory["Money_Nikke"]?.count
+        let skillLevel = before.intProperties["SPLevel"]?.value
+        let skillExperience = before.intProperties["SPExp"]?.value
+
+        let backup = try service.removeInventoryItems(aliases, from: copy)
+        let after = try service.loadSnapshot(from: copy)
+        #expect(aliases.allSatisfy { after.inventory[$0] == nil })
+        #expect(after.inventory.count == before.inventory.count - aliases.count)
+        #expect(after.inventory["Money_Nier"]?.count == nierCurrency)
+        #expect(after.inventory["Money_Nikke"]?.count == nikkeCurrency)
+        #expect(after.intProperties["SPLevel"]?.value == skillLevel)
+        #expect(after.intProperties["SPExp"]?.value == skillExperience)
+        #expect(after.isCRCValid)
+        #expect(FileManager.default.fileExists(atPath: backup.path))
+    }
+
+    @Test func dlcShopRepairListCoversOnlyShopCosmetics() {
+        #expect(DLCShopCosmetics.aliases.count == 23)
+        #expect(Set(DLCShopCosmetics.aliases).count == DLCShopCosmetics.aliases.count)
+        #expect(!DLCShopCosmetics.aliases.contains("Money_Nier"))
+        #expect(!DLCShopCosmetics.aliases.contains("Money_Nikke"))
+        #expect(!DLCShopCosmetics.aliases.contains("Fish_Nikke_Glasses"))
+        #expect(DLCShopCosmetics.aliases.allSatisfy { alias in
+            alias.hasPrefix("BS_Nier_")
+                || alias.hasPrefix("BS_Nikke_")
+                || alias.hasPrefix("Hair_Nier_")
+                || alias.hasPrefix("Hair_Nikke_")
+                || alias == "FaceAccessory_Nier_001"
+                || alias == "AdamCostume_Nier_001"
+                || alias == "LilyCostume_Nier_001"
+                || alias == "DroneSeal_Nier_001"
+        })
+    }
+
     @Test func outfitCatalogMatchesCurrentItemTableSizeAndUnlocksSeveralRecords() throws {
-        #expect(OutfitCatalog.all.count == 126)
+        #expect(OutfitCatalog.all.count == 116)
         #expect(Set(OutfitCatalog.all.map(\.alias)).count == OutfitCatalog.all.count)
+        #expect(OutfitCatalog.all.allSatisfy { !$0.alias.hasPrefix("BS_Nier_") && !$0.alias.hasPrefix("BS_Nikke_") })
 
         let source = try liveSaveURL()
         let directory = FileManager.default.temporaryDirectory
@@ -171,13 +220,18 @@ struct SaveParserTests {
         #expect(after.isCRCValid)
     }
 
-    @Test func appearanceCatalogAndFourCategoryInsertionAreValid() throws {
-        #expect(AppearanceCatalog.all.count == 47)
+    @Test func appearanceCatalogAndSixCategoryInsertionAreValid() throws {
+        #expect(AppearanceCatalog.all.count == 78)
         #expect(Set(AppearanceCatalog.all.map(\.alias)).count == AppearanceCatalog.all.count)
-        #expect(AppearanceCatalog.all.count { $0.category == .hair } == 23)
-        #expect(AppearanceCatalog.all.count { $0.category == .adam } == 8)
-        #expect(AppearanceCatalog.all.count { $0.category == .lily } == 7)
-        #expect(AppearanceCatalog.all.count { $0.category == .drone } == 9)
+        #expect(AppearanceCatalog.all.count { $0.category == .hair } == 14)
+        #expect(AppearanceCatalog.all.count { $0.category == .faceAccessory } == 19)
+        #expect(AppearanceCatalog.all.count { $0.category == .earring } == 24)
+        #expect(AppearanceCatalog.all.count { $0.category == .adam } == 7)
+        #expect(AppearanceCatalog.all.count { $0.category == .lily } == 6)
+        #expect(AppearanceCatalog.all.count { $0.category == .drone } == 8)
+        #expect(AppearanceCatalog.all.allSatisfy {
+            !$0.alias.contains("_Nier_") && !$0.alias.hasPrefix("Hair_Nikke_")
+        })
 
         let source = try liveSaveURL()
         let directory = FileManager.default.temporaryDirectory
@@ -190,6 +244,8 @@ struct SaveParserTests {
         let service = SaveService(gameRunningCheck: { false })
         let additions = [
             "Hair_CodexTest",
+            "FaceAccessory_CodexTest",
+            "Earring_CodexTest",
             "AdamCostume_CodexTest",
             "LilyCostume_CodexTest",
             "DroneSeal_CodexTest",

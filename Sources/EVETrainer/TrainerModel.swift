@@ -87,6 +87,11 @@ final class TrainerModel {
         selectedAppearanceAliases.subtracting(ownedAppearanceAliases).count
     }
 
+    var detectedDLCShopCosmeticAliases: [String] {
+        guard let snapshot else { return [] }
+        return DLCShopCosmetics.aliases.filter { snapshot.inventory[$0] != nil }
+    }
+
     func items(in category: TrainerCategory) -> [EditableTrainerItem] {
         items.filter { $0.definition.category == category }
     }
@@ -256,6 +261,27 @@ final class TrainerModel {
                 try service.unlockAppearances(aliases, to: snapshot.saveURL)
             }.value
             statusMessage = "已解锁 \(aliases.count) 个外观，并自动备份"
+            await reload()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        isBusy = false
+    }
+
+    func repairDLCShop() async {
+        guard let snapshot else { return }
+        let aliases = detectedDLCShopCosmeticAliases
+        guard !aliases.isEmpty else {
+            errorMessage = "当前存档中没有需要清除的 DLC 商店外观"
+            return
+        }
+        errorMessage = nil
+        isBusy = true
+        do {
+            lastBackupURL = try await Task.detached { [service] in
+                try service.removeInventoryItems(aliases, from: snapshot.saveURL)
+            }.value
+            statusMessage = "已清除 \(aliases.count) 个 DLC 外观库存记录，请进游戏商店正常购买"
             await reload()
         } catch {
             errorMessage = error.localizedDescription
